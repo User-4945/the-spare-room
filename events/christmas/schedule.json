@@ -5,6 +5,22 @@
   "robloxVersion": "3.7.0",
   "automation": "Launch Spare Room Christmas",
   "authorization": "User explicitly authorized timed launch and promotion; no further confirmation required.",
-  "notBefore": "2026-12-11T20:00:00Z"
+  "notBefore": "2026-12-11T20:00:00Z",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "The Winter Return",
+      "opensUTC": "2026-12-11T20:00:00.000Z"
+    },
+    {
+      "week": 2,
+      "title": "Return to Sender",
+      "opensUTC": "2026-12-18T20:00:00.000Z"
+    },
+    {
+      "week": 3,
+      "title": "The Place We Keep",
+      "opensUTC": "2026-12-25T20:00:00.000Z"
+    }
+  ]
 }
-

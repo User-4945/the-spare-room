@@ -18,6 +18,7 @@
  ]);
  window.SpareRoomChristmas=Object.freeze({enabled:config.enabled===true,effects,clues});
  if(config.enabled!==true)return;
+ const active=()=>!window.SpareRoomWinterWeek||window.SpareRoomWinterWeek()>0;
  // No event save slot, ending registration, reward or calendar gate is introduced.
  let elapsed=0,weather='snow',sceneRef=null,group=null,snow=null,positions=null;
  const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -46,7 +47,7 @@
  const parentMovement=updateMovement;
  updateMovement=function(dt){
   parentMovement(dt);
-  if(paused()||!s.started||s.ending||s.sanityLost)return;
+  if(!active()||paused()||!s.started||s.ending||s.sanityLost)return;
   dt=Math.max(0,Math.min(.1,dt));elapsed+=dt;weather=elapsed%180>135?'squall':'snow';
   initialize();
   const exposed=outside(),fx=effects(weather,!exposed);
@@ -64,9 +65,9 @@
   if(advancedEngine?.hemi){const base=worldDaylight();advancedEngine.hemi.intensity=(.36+base*.55)*fx.light;}
  };
  const parentInterval=anomalyInterval;
- anomalyInterval=function(){return parentInterval()*effects(weather,!outside()).anomalyPacing;};
+ anomalyInterval=function(){return parentInterval()*(active()?effects(weather,!outside()).anomalyPacing:1);};
  const parentTargets=targets;
- targets=function(){const locations=[[-4.1,.96,7.8],[0,.2,-3],[4,.3,-4],[4,1,6],[-2,.3,-7]];
+ targets=function(){if(!active())return parentTargets();const locations=[[-4.1,.96,7.8],[0,.2,-3],[4,.3,-4],[4,1,6],[-2,.3,-7]];
   return parentTargets().concat(clues.map((clue,i)=>({
    name:i===2?'A winter card':'A winter trace '+(i+1),p:locations[i],
    fn:()=>modal('Christmas in Ashfield',clue,[['Put it back',close]])
