@@ -3,7 +3,7 @@
  if(!window.SPARE_ROOM_CHRISTMAS?.enabled)return;
  let version=-1,scene=null,group=null;
  const parent=renderAdvanced;
- renderAdvanced=function(){parent.apply(this,arguments);const e=advancedEngine;if(!e||e.failed)return;
+ renderAdvanced=function(){parent.apply(this,arguments);const e=advancedEngine;if(!e||e.failed||window.SpareRoomWinterWeek?.()===0)return;
   if(scene!==e.scene||version!==e.version){
    if(group){group.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});group.parent?.remove(group);}
    scene=e.scene;version=e.version;const T=THREE;group=new T.Group();group.name='ChristmasSnowScenery';scene.add(group);

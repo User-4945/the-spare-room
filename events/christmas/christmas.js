@@ -14,7 +14,7 @@
   'The timetable lists a Christmas service. Its destination has been rubbed away.',
   'A card reads: Leave a place for whoever comes home.',
   'The snow beneath the window is untouched. Someone has wiped the glass from outside.',
-  'Tomorrow’s diary mentions a bell. No one remembers hanging one.'
+  'Tomorrowâ€™s diary mentions a bell. No one remembers hanging one.'
  ]);
  window.SpareRoomChristmas=Object.freeze({enabled:config.enabled===true,effects,clues});
  if(config.enabled!==true)return;
@@ -22,7 +22,9 @@
  // No event save slot, ending registration, reward or calendar gate is introduced.
  let elapsed=0,weather='snow',sceneRef=null,group=null,snow=null,positions=null;
  const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- const count=Math.max(0,Math.min(240,Number(config.particleCount)||180));
+ const limit=window.matchMedia?.("(pointer: coarse)").matches ? 45 : 100;
+ const count=Math.max(0,Math.min(limit,config.particleCount ?? 90));
+ let nextWarning=90+Math.random()*150, warningEnds=0, toned=false;
  const outside=()=>['city','garden'].includes(houseRoom()) && (house.jumpHeight||0)>=-.1;
  function initialize(){
   if(!advancedEngine||advancedEngine.failed||sceneRef===advancedEngine.scene)return;
@@ -40,7 +42,10 @@
    positions=new Float32Array(count*3);
    for(let i=0;i<count;i++){positions[i*3]=Math.random()*18-9;positions[i*3+1]=Math.random()*10;positions[i*3+2]=Math.random()*18-9;}
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));
-   snow=new T.Points(geometry,new T.PointsMaterial({color:0xd5dfd6,size:.035,transparent:true,opacity:.55,depthWrite:false}));
+   const shades=new Float32Array(count*3).fill(1);
+   geometry.setAttribute('color',new T.BufferAttribute(shades,3));
+   toned=false;
+   snow=new T.Points(geometry,new T.PointsMaterial({vertexColors:true,color:0xd5dfd6,size:.024,transparent:true,opacity:.44,depthWrite:false}));
    snow.frustumCulled=false;group.add(snow);
   }
  }
@@ -56,7 +61,17 @@
    const adminWeather=window.SpareRoomEnvironment?.status().weather;
    snow.visible=exposed&&(!adminWeather||adminWeather==='Auto');
    snow.position.set(house.x,0,-house.z);
-   if(exposed){for(let i=0;i<count;i++){positions[i*3+1]-=dt*(weather==='squall'?1.8:.8);positions[i*3]+=dt*.12;
+   if(snow.visible && elapsed>=nextWarning){
+    warningEnds=elapsed+22;
+    nextWarning=warningEnds+160+Math.random()*220;
+   }
+   const dark=elapsed<warningEnds;
+   if(toned!==dark){
+    const shades=snow.geometry.attributes.color;
+    for(let i=0;i<count;i+=23)shades.setXYZ(i,dark ? .14 : 1,dark ? .15 : 1,dark ? .16 : 1);
+    shades.needsUpdate=true;toned=dark;
+   }
+   if(snow.visible){for(let i=0;i<count;i++){positions[i*3+1]-=dt*(weather==='squall'?1.8:.8);positions[i*3]+=dt*.12;
     if(positions[i*3+1]<0)positions[i*3+1]=10;if(positions[i*3]>9)positions[i*3]=-9;}
     snow.geometry.attributes.position.needsUpdate=true;
    }
@@ -74,6 +89,6 @@
   })));
  };
  const parentReset=reset;
- reset=function(){elapsed=0;weather='snow';return parentReset();};
+ reset=function(){elapsed=0;nextWarning=90+Math.random()*150;warningEnds=0;weather='snow';return parentReset();};
 })();
 

@@ -20,3 +20,5 @@ vm.runInContext(`{
  check(BENEATH.endings.length===30,'Permanent ending definitions changed');
 }`,c);
 console.log('PASS: 55% sanity drain, six persistent secrets, three gated endings, winter class modifiers and Santa anomaly visuals');
+
+require('./ashfield-transit.cjs');
