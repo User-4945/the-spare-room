@@ -1,0 +1,39 @@
+name: Launch verified Christmas release
+on:
+  push:
+    branches: [launch-christmas-2026]
+    paths: ['.github/workflows/christmas-launch.yml']
+permissions:
+  contents: write
+concurrency:
+  group: christmas-launch-2026
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED: 04a85496348447bd380b3dff984d51fa04312ab9
+    steps:
+      - name: Verify and promote the existing release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(date -u +%s)" -ge "$(date -u -d '2026-12-11 20:00:00' +%s)"
+          gh release view v.3.5.0 --repo "$GITHUB_REPOSITORY" --json isPrerelease,assets
+          mkdir -p assets
+          gh release download v.3.5.0 --repo "$GITHUB_REPOSITORY" --pattern '*BUILD.json' --pattern '*SHA256SUMS.txt' --pattern '*.zip' --dir assets
+          cd assets
+          for manifest in *-BUILD.json; do jq -e --arg expected "$EXPECTED" '.commit == $expected and .game_version == "3.5.0"' "$manifest"; done
+          sha256sum -c SHA256SUMS.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v.3.5.0" > release-api.json
+          python - <<'PY'
+          import json, pathlib
+          assets = {a['name']:a for a in json.load(open('release-api.json'))['assets']}
+          for checksums in pathlib.Path('.').glob('*SHA256SUMS.txt'):
+              for line in checksums.read_text().splitlines():
+                  digest, name = line.split(maxsplit=1)
+                  assert assets[name.lstrip('*')]['digest'] == 'sha256:' + digest
+          PY
+          gh release edit v.3.5.0 --repo "$GITHUB_REPOSITORY" --prerelease=false --latest --title 'THE SPARE ROOM v.3.5.0 - Christmas Begins (W1)'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name == "v.3.5.0" and (.prerelease | not)' | grep -x true
